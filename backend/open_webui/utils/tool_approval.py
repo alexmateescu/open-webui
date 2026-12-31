@@ -3,11 +3,9 @@ from uuid import uuid4
 
 from fastapi import HTTPException, status
 from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from open_webui.utils.machines import machine_id_of
 from open_webui.constants import ERROR_MESSAGES
-from open_webui.env import ENABLE_ADMIN_CHAT_ACCESS
 from open_webui.models.chats import Chats
 from open_webui.models.config import Config
 from open_webui.models.users import Users
@@ -71,10 +69,8 @@ async def resolve_tool_call_output(
     message_id: str,
     form_data: ResolveToolCallForm,
     user,
-    db: AsyncSession | None = None,
 ) -> dict:
-
-    chat = await Chats.get_accessible_chat_by_id(chat_id, user, db=db, permission='write')
+    chat = await Chats.get_accessible_chat_by_id(chat_id, user, permission='write')
     if not chat:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -254,7 +250,6 @@ async def build_tool_approval_resume_payload(chat_id: str, message_id: str, chat
     system_prompt = params.get('system')
     if not system_prompt:
         # Mirror the chat UI's system prompt fallback
-
         user = await Users.get_user_by_id(assistant_message.get('user_id') or chat.user_id)
         ui_settings = (user.settings.ui if user and user.settings else None) or {}
         system_prompt = ui_settings.get('system')
